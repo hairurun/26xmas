@@ -90,7 +90,7 @@ summary{cursor:pointer;color:var(--gold)}
 
 <section id="wolf" hidden>
 <h2>庶民ハンター</h2>
-<p class="desc">この中に、庶民が紛れ込んでいますわ。全員にお題が配られますが、庶民だけ少し違うお題を受け取ります。話し合いで庶民を見つけ出してください。</p>
+<p class="desc">お嬢様（多数派）と庶民（少数派）に、どちらのお題を配るかは毎回ランダムです。話し合いで庶民を見つけ出してください。</p>
 <div class="stage" id="ws">
 <div class="row"><label for="wn">参加人数</label><input id="wn" type="number" min="3" max="12" value="5" style="width:90px"><label for="wt">話し合い</label><select id="wt"><option value="120">2分</option><option value="180" selected>3分</option><option value="300">5分</option></select></div>
 <button id="wgo">お茶会をはじめる</button>
@@ -184,7 +184,11 @@ function wolfDraw(){
   s.innerHTML=`<p class="note">庶民の正体は……</p><p class="word">${who}</p><p class="big" style="font-size:22px">お嬢様のお題「${esc(g.pair[0])}」<br>庶民のお題「${esc(g.pair[1])}」</p><p class="note">庶民が見破られた場合でも、お嬢様側のお題を当てていれば庶民の逆転勝ちですわ。</p><div class="row"><button data-a="again">もう一度遊ぶ</button><button class="ghost" data-a="home">人数を変える</button></div>`;
  }
 }
-function wolfStart(){const n=Math.min(12,Math.max(3,+$('wn').value||5));const k=n>=7?2:1;g={n,pair:rnd(W),wolves:shuffle([...Array(n).keys()]).slice(0,k),i:0,show:false,phase:'pass',t:+$('wt').value||180,wt:$('wt').value};wolfDraw()}
+function drawWolfPair(previous){
+ const choices=previous ? W.filter(pair=>!pair.every(word=>previous.includes(word))) : W;
+ return shuffle(rnd(choices));
+}
+function wolfStart(){const n=Math.min(12,Math.max(3,+$('wn').value||5));const k=n>=7?2:1;g={n,pair:drawWolfPair(),wolves:shuffle([...Array(n).keys()]).slice(0,k),i:0,show:false,phase:'pass',t:+$('wt').value||180,wt:$('wt').value};wolfDraw()}
 $('ws').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.id==='wgo')return wolfStart();
@@ -193,7 +197,7 @@ $('ws').addEventListener('click',e=>{
  else if(a==='hide'){g.show=false;g.i++;if(g.i>=g.n)g.phase='talk'}
  else if(a==='tstart'){countdown('w',g.t,$('wtm'));return}
  else if(a==='reveal'){clearInterval(T.w);g.phase='reveal'}
- else if(a==='again'){const n=g.n,t=g.t;g={n,pair:rnd(W.filter(p=>p!==g.pair)),wolves:shuffle([...Array(n).keys()]).slice(0,n>=7?2:1),i:0,show:false,phase:'pass',t}}
+ else if(a==='again'){const n=g.n,t=g.t;g={n,pair:drawWolfPair(g.pair),wolves:shuffle([...Array(n).keys()]).slice(0,n>=7?2:1),i:0,show:false,phase:'pass',t}}
  else if(a==='home'){g=null}
  wolfDraw();
 });
