@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>お嬢様のクリスマス・サロン</title>
-<meta name="claude:search" content="お嬢様をテーマにしたクリスマス会用のパーティーゲーム集。1台の端末を回して遊ぶワードウルフ型の「庶民ハンター」、くだけたセリフを優雅に言い換える「お嬢様言い換えカード」、司会用の抽選機と参加者用のカードがあるビンゴ、部員がくだらない競技に出走して全員が偽のコインで1着を予想する競馬風の賭けゲーム「お嬢様ダービー」が入っている。深いワインレッドと金色の、夜会のような見た目。">
+<title>ダービー</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700;800&family=Zen+Kaku+Gothic+New:wght@400;700&family=Pinyon+Script&display=swap" rel="stylesheet">
 <style>
@@ -17,33 +16,22 @@ button{min-height:44px;padding:10px 20px;border-radius:999px;border:1.5px solid 
 button.ghost{background:transparent;color:var(--gold)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ivory);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important} #online :is(input,select,button){max-width:100%} #online .note{margin:auto} #stake{width:7em}
 </style>
 </head>
 <body>
 
 <style>
 header{background:var(--deep);border-bottom:2px solid var(--gold2);padding:20px 16px 0;text-align:center}
-.garland{display:block;width:100%;max-width:900px;height:44px;margin:0 auto}
-.script{font-family:"Pinyon Script",cursive;color:var(--gold);font-size:30px;margin:4px 0 0;line-height:1.1}
-h1{font-size:clamp(30px,6vw,48px);line-height:1.1;margin:4px 0 6px;font-weight:800}
-.lead{color:var(--mute);margin:0 auto 18px;max-width:40em}
 nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:900px;margin:0 auto}
 nav button{border-radius:14px 14px 0 0;background:transparent;color:var(--mute);border:1.5px solid transparent;border-bottom:0}
 nav button[aria-selected=true]{background:var(--bg);color:var(--gold);border-color:var(--gold2)}
 </style>
 <header>
-<svg class="garland" viewBox="0 0 900 44" preserveAspectRatio="none" aria-hidden="true">
-<path d="M0 6 Q112 40 225 6 T450 6 T675 6 T900 6" fill="none" stroke="#3f7a4c" stroke-width="5"/>
-<g fill="#e3c06e"><circle cx="112" cy="26" r="7"/><circle cx="337" cy="26" r="7"/><circle cx="562" cy="26" r="7"/><circle cx="787" cy="26" r="7"/></g>
-<g fill="#b3243d"><circle cx="56" cy="19" r="5"/><circle cx="168" cy="19" r="5"/><circle cx="281" cy="19" r="5"/><circle cx="393" cy="19" r="5"/><circle cx="506" cy="19" r="5"/><circle cx="618" cy="19" r="5"/><circle cx="731" cy="19" r="5"/><circle cx="843" cy="19" r="5"/></g>
-</svg>
-<p class="script">Joyeux Noël, Mesdemoiselles</p>
-<h1>お嬢様のクリスマス・サロン</h1>
-<p class="lead">今宵のお遊戯をご用意いたしましたわ。プロジェクターに映しても、スマートフォンを回してもお楽しみいただけます。</p>
 <nav role="tablist">
-<button role="tab" data-t="derby" aria-selected="false">お嬢様ダービー</button>
-<button role="tab" data-t="wolf" aria-selected="true">庶民ハンター</button>
-<button role="tab" data-t="card" aria-selected="false">お嬢様言い換えカード</button>
+<button role="tab" data-t="derby" aria-selected="true">ダービー</button>
+<button role="tab" data-t="wolf" aria-selected="false">庶民ハンター</button>
+<button role="tab" data-t="card" aria-selected="false">言い換えカード</button>
 <button role="tab" data-t="bingo" aria-selected="false">ビンゴ</button>
 </nav>
 </header>
@@ -90,16 +78,19 @@ summary{cursor:pointer;color:var(--gold)}
 .srow b{text-align:end;font-variant-numeric:tabular-nums}
 .srow .rk{font-family:"Shippori Mincho",serif;color:var(--gold);font-weight:800}
 </style>
-<section id="derby" hidden>
-<h2>お嬢様ダービー</h2>
-<p class="desc">部員がくだらない競技に「出走」し、全員が偽のコインで1着を予想します。オッズは集まった賭けで決まり、人気がない人ほど当てたときの配当が大きくなります。最後にコインが一番多い人の優勝。</p>
-<div class="stage" id="ds"></div>
-<div class="stand" id="dstand" hidden></div>
+<section id="derby">
+<h2>ダービー</h2>
+<p class="desc">1着を予想してコインを賭けます。最後にコインが一番多い人が優勝です。</p>
+<div id="online" style="text-align:center;overflow-wrap:anywhere">
+<p id="sync" role="status"></p><div class="stage" id="shared">接続中…</div>
+<p id="feedback" role="status"></p><a href="?tab=derby" style="color:var(--gold)">部屋を離れる</a></div>
+<div id="localDerby"><div class="stage" id="ds"></div>
+<div class="stand" id="dstand" hidden></div></div>
 </section>
 
-<section id="wolf">
+<section id="wolf" hidden>
 <h2>庶民ハンター</h2>
-<p class="desc">この中に、庶民が紛れ込んでいますわ。全員にお題が配られますが、庶民だけ少し違うお題を受け取ります。話し合いで庶民を見つけ出してくださいませ。</p>
+<p class="desc">この中に、庶民が紛れ込んでいますわ。全員にお題が配られますが、庶民だけ少し違うお題を受け取ります。話し合いで庶民を見つけ出してください。</p>
 <div class="stage" id="ws">
 <div class="row"><label for="wn">参加人数</label><input id="wn" type="number" min="3" max="12" value="5" style="width:90px"><label for="wt">話し合い</label><select id="wt"><option value="120">2分</option><option value="180" selected>3分</option><option value="300">5分</option></select></div>
 <button id="wgo">お茶会をはじめる</button>
@@ -111,8 +102,8 @@ summary{cursor:pointer;color:var(--gold)}
 </section>
 
 <section id="card" hidden>
-<h2>お嬢様言い換えカード</h2>
-<p class="desc">くだけたセリフを、お嬢様の言葉で優雅に言い換えてくださいませ。縛りも必ずお守りになって。一番エレガントだった方に拍手を。</p>
+<h2>言い換えカード</h2>
+<p class="desc">くだけたセリフを、お嬢様の言葉で優雅に言い換えてください。縛りも必ずお守りになって。一番エレガントだった方に拍手を。</p>
 <div class="stage" id="cs">
 <p class="big">カードをお引きあそばせ</p>
 <button id="cdraw">カードを引く</button>
@@ -140,7 +131,7 @@ summary{cursor:pointer;color:var(--gold)}
 </style>
 <section id="bingo" hidden>
 <h2>ビンゴ</h2>
-<p class="desc">司会の方は「抽選機」をプロジェクターに。参加者の皆さまはこのページをスマートフォンで開いて「わたくしのカード」をお使いくださいませ。番号は1〜75の普通のビンゴなので、市販の紙のカードでも遊べます。</p>
+<p class="desc">司会の方は「抽選機」をプロジェクターに。参加者の皆さまはこのページをスマートフォンで開いて「わたくしのカード」をお使いください。番号は1〜75の普通のビンゴなので、市販の紙のカードでも遊べます。</p>
 <div class="seg"><button id="bm1" aria-pressed="true">抽選機（司会用）</button><button id="bm2" aria-pressed="false">わたくしのカード（参加者用）</button></div>
 <div class="stage" id="bcall">
 <div class="ball" id="bball"><small>&nbsp;</small><b>?</b></div>
@@ -153,7 +144,7 @@ summary{cursor:pointer;color:var(--gold)}
 <p class="win" id="bwin"></p>
 <div class="bcard" id="bcard"></div>
 <div class="row"><button class="ghost" id="bnew">カードを作り直す</button></div>
-<p class="note">呼ばれた番号をタップして印をつけてくださいませ。真ん中は最初から空いていますわ。</p>
+<p class="note">呼ばれた番号をタップして印をつけてください。真ん中は最初から空いていますわ。</p>
 </div>
 </section>
 
@@ -172,7 +163,7 @@ const W=[['シャンパン','シャンメリー'],['ブッシュ・ド・ノエ�
 const L=['腹減った、なんか食いに行こうぜ','マジで単位落としたわ','今月のバイト代、もう全部消えた','寝坊したから1限はサボる','この課題の締切っていつだっけ','財布忘れたから貸してくんない？','推しのライブ、全部落選した','クリスマス？予定ないけど何か？','ケーキが半額になるまで待とう','自転車パンクしてて草','電気代やばすぎて暖房つけられん','レポートは明日の自分に任せた','サンタなんていないって知ってた','部屋片付けるのめんどい','帰りにコンビニでおでん買ってきて','電車で寝過ごして終点まで行った','もう実家に帰りたい','宝くじ当たったら絶対働かない','プレゼントいらんから現金ちょうだい','鍋の締めは雑炊一択でしょ','筋肉痛で階段降りれん','ポテトLサイズで','既読無視された','来年から本気出す','このセーター、ちょっとダサくね？','テスト範囲、どこからどこまで？'];
 const R=['縛りなし','縛りなし','「ですわ」を使わずに','英単語を1つ混ぜて','執事に命じる口調で','途中で紅茶の話にすり替えて','ため息から始めて','本題を最後まで遠回しに','最後に「おほほ」で締めて','扇子で口元を隠すしぐさをしながら','ライバルのお嬢様への嫌味をにじませて','10文字以内で'];
 
-let tab='wolf',g=null,deck=[],T={};
+let tab='derby',g=null,deck=[],T={};
 
 function countdown(k,secs,el){clearInterval(T[k]);let r=secs;el.classList.remove('done');const f=()=>{el.textContent=fmt(r);if(r<=0){clearInterval(T[k]);el.classList.add('done');el.textContent='お時間ですわ';return}r--};f();T[k]=setInterval(f,1000)}
 
@@ -184,7 +175,7 @@ function wolfDraw(){
  const s=$('ws');
  if(!g){s.innerHTML=wsHome;return}
  if(g.phase==='pass'){
-  if(!g.show)s.innerHTML=`<p class="big">プレイヤー ${g.i+1} 様</p><p class="note">ほかの方に見えないよう、端末をお受け取りくださいませ。</p><button data-a="view">お題を拝見する</button><p class="note">${g.i+1} / ${g.n} 人目</p>`;
+  if(!g.show)s.innerHTML=`<p class="big">プレイヤー ${g.i+1} 様</p><p class="note">ほかの方に見えないよう、端末をお受け取りください。</p><button data-a="view">お題を拝見する</button><p class="note">${g.i+1} / ${g.n} 人目</p>`;
   else{const w=g.wolves.includes(g.i)?g.pair[1]:g.pair[0];s.innerHTML=`<p class="note">あなたのお題は</p><p class="word">${esc(w)}</p><button data-a="hide">覚えましたわ（隠す）</button>`}
  }else if(g.phase==='talk'){
   s.innerHTML=`<p class="big">どなたが庶民か、優雅にお話しあそばせ</p><p class="timer" id="wtm">${fmt(g.t)}</p><div class="row"><button data-a="tstart">タイマー開始</button><button class="ghost" data-a="reveal">投票が済みましたわ</button></div><p class="note">お題そのものを言うのは禁止ですわ。</p>`;
@@ -253,23 +244,45 @@ function bcardDraw(){
  const L5=[];for(let i=0;i<5;i++){L5.push([0,1,2,3,4].map(j=>i*5+j));L5.push([0,1,2,3,4].map(j=>j*5+i))}
  L5.push([0,6,12,18,24],[4,8,12,16,20]);
  const cnt=L5.map(l=>l.filter(i=>m[i]).length),lines=cnt.filter(x=>x===5).length,reach=cnt.some(x=>x===4);
- $('bwin').textContent=lines?`ビンゴですわ！（${lines}列）`:reach?'リーチですわ':'';
+ $('bwin').textContent=lines?`ビンゴ！（${lines}列）`:reach?'リーチ':'';
 }
 $('bcard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(i===12)return;bz.marks[i]=!bz.marks[i];saveCard();bcardDraw()});
 $('bnew').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='本当に作り直しますの？';setTimeout(()=>{b.dataset.c='';b.textContent='カードを作り直す'},3000);return}b.dataset.c='';b.textContent='カードを作り直す';newCard();bcardDraw()});
 $('bm1').addEventListener('click',()=>setMode('call'));
 $('bm2').addEventListener('click',()=>setMode('mine'));
 
-const GAMES=['早口言葉「東京特許許可局局長」を3回、一番早く言えた人','目を閉じて「30秒たった」と思ったところで手を挙げる。一番30秒に近い人','片足立ちで最後まで残った人','目隠しでお菓子を食べて、商品名を一番多く当てた人','10円玉を一番高く積めた人','輪ゴムを指で一番遠くまで飛ばした人','しりとりで最後まで残った人','30秒で一番うまいサンタを描いた人（全員で投票）','大喜利「こんなクリスマスは嫌だ」で一番ウケた人（全員で投票）','ジェスチャーでお題を3つ、一番早く伝えた人','じゃんけん勝ち抜き戦','紙コップを一番高く積めた人','利き飲み物（目隠しで3種類を当てる）','変顔で一番笑いを取った人（全員で投票）','一番優雅に紅茶（お茶）を飲んだ人（全員で投票）','高笑い「おーっほっほ」を一番長く続けた人','カーテシーの姿勢で最後まで耐えた人','頭に本をのせて、落とさずに一番遠くまで歩けた人','「ごきげんよう」を一番お嬢様らしく言えた人（全員で投票）','扇子（うちわ）で紙をあおいで、一番早くゴールまで運んだ人'];
+const prompts=[
+ ['minority','少数派ゲーム｜A・Bの少ない側が残る。3人以上、残り2人で最大数字決勝'],
+ ['max','かぶらない最大数字｜1〜10で誰とも重ならない最大の数字が勝ち'],
+ ['average','平均の3分の2｜0〜100の整数を選び、全員の平均の3分の2に最も近い人'],
+ ['count','21を言ったら負け｜順番に1〜3個ずつ数え、21で脱落。最後の1人が勝ち'],
+ ['min','かぶらない最小数字｜1〜10で誰とも重ならない最小の数字が勝ち'],
+ ['', '山手線ゲーム｜テーマに沿って順番に回答。重複や3秒の沈黙で脱落'],
+ ['', '都道府県チャレンジ｜30秒で異なる都道府県を一番多く言えた人'],
+ ['', 'まばたき我慢対決｜最後にまばたきした人。目に違和感があればすぐ終了'],
+ ['', '人間ストップウォッチ｜目を閉じて手を挙げ、10秒に最も近い人'],
+ ['', 'ロングボイス｜ひと息で「あー」を一番長く伸ばせた人。無理は禁物'],
+ ['', '記憶のリレー｜前の人までの単語を順番に復唱して1語追加。最後まで残った人'],
+ ['', '3文字しりとり｜3文字限定で最後まで残った人'],
+ ['', 'じゃんけん最弱王｜ペアで負けた人が勝ち進む。余った人は次へ'],
+ ['', '逆さ言葉｜主催者が出す5単語を逆から読み、先に正解した回数が最も多い人'],
+ ['', '後出しじゃんけん｜主催者の勝ち・負け・あいこの指示に最後まで従えた人']
+];
+const GAMES=prompts.map(([,title])=>title);
+function gameMenu(id,current,online){
+ return `<select id="${id}" aria-label="お題一覧" style="width:min(100%,26em)">
+ <option value="">自由入力</option>${prompts.map(([mode,title],index)=>
+ `<option value="${index}" ${title===current?'selected':''}>${online&&mode?'【自動】':''}${title.split('｜')[0]}</option>`).join('')}</select>`;
+}
 let dz=null;
 const dsave=()=>{try{localStorage.setItem('salon-derby',JSON.stringify(dz))}catch(e){}};
 const dload=()=>{try{const v=JSON.parse(localStorage.getItem('salon-derby'));if(v&&v.people)dz=v}catch(e){}};
 const net=p=>p.coins-p.debt;
 function pools(list){const m={};let t=0;for(const v of list){m[v.r]=(m[v.r]||0)+v.amt;t+=v.amt}return{m,t}}
 function liveBets(){return dz.people.map((p,i)=>{const b=dz.bets[i];if(!b||b.r===''||!(b.amt>0))return null;const amt=Math.min(Math.floor(b.amt),p.coins);return amt>0?{i,r:+b.r,amt}:null}).filter(Boolean)}
-function oddsHTML(list){
+function oddsHTML(list, derby=dz){
  const{m,t}=pools(list);
- return dz.runners.map(r=>{const p=m[r]||0;const o=p?(t/p):0;return `<div class="orow"><span>${esc(dz.people[r].name)}</span><div class="bar"><i style="width:${t?p/t*100:0}%"></i></div><b>${o?o.toFixed(1)+'倍':'—'}</b></div>`}).join('')+`<p class="note" style="text-align:center">賭け金の合計 ${t} 枚</p>`;
+ return derby.runners.map(r=>{const p=m[r]||0;const o=p?(t/p):0;return `<div class="orow"><span>${esc(derby.people[r].name)}</span><div class="bar"><i style="width:${t?p/t*100:0}%"></i></div><b>${o?o.toFixed(1)+'倍':'—'}</b></div>`}).join('')+`<p class="note" style="text-align:center">賭け金の合計 ${t} 枚</p>`;
 }
 function dstand(){
  const el=$('dstand');if(!dz){el.hidden=true;return}el.hidden=false;
@@ -282,7 +295,7 @@ function drender(){
  if(!dz){s.innerHTML=`<p class="big">参加者を登録</p><textarea id="dp" rows="6" style="width:min(100%,360px);padding:10px 12px;border-radius:12px;border:1.5px solid var(--gold2);background:var(--bg);color:var(--ivory)" placeholder="1行に1人ずつ"></textarea><div class="row"><label for="dc">最初の持ちコイン</label><select id="dc"><option>500</option><option selected>1000</option><option>3000</option></select></div><button data-a="open">ダービー開催</button><p class="note" id="dwarn"></p>`;dstand();return}
  const R=`<p class="note">第${dz.round}レース</p>`;
  if(dz.phase==='entry'){
-  s.innerHTML=R+`<p class="big">競技と出走者を決める</p><div class="row" style="width:100%"><input id="dg" value="${esc(dz.game)}" style="flex:1 1 16em;max-width:560px"><button class="ghost" data-a="rg">ランダム</button></div><p class="note">出走する人をタップ（2人以上）</p><div class="chips">${dz.people.map((p,i)=>`<button class="chip${dz.runners.includes(i)?' on':''}" data-a="tog" data-i="${i}" aria-pressed="${dz.runners.includes(i)}">${esc(p.name)}</button>`).join('')}</div><button data-a="tobet">賭けの受付を始める</button><p class="note" id="dwarn"></p>`;
+  s.innerHTML=R+`<p class="big">競技と出走者を決める</p>${gameMenu("singleMenu",dz.game,false)}<div class="row" style="width:100%"><input id="dg" value="${esc(dz.game)}" style="flex:1 1 16em;max-width:560px"><button class="ghost" data-a="rg">ランダム</button></div><p class="note">出走する人をタップ（2人以上）</p><div class="chips">${dz.people.map((p,i)=>`<button class="chip${dz.runners.includes(i)?' on':''}" data-a="tog" data-i="${i}" aria-pressed="${dz.runners.includes(i)}">${esc(p.name)}</button>`).join('')}</div><button data-a="tobet">賭けの受付を始める</button><p class="note" id="dwarn"></p>`;
  }else if(dz.phase==='bet'){
   s.innerHTML=R+`<p class="big" style="font-size:22px">${esc(dz.game)}</p><div class="odds" id="dodds"></div><div class="bets">${dz.people.map((p,i)=>{const b=dz.bets[i]||{r:'',amt:''};return `<div class="brow"><span>${esc(p.name)}<small>持ち ${p.coins}枚${p.debt?`・借金 ${p.debt}枚`:''}</small></span><select data-b="${i}" aria-label="${esc(p.name)}の予想"><option value="">見送り</option>${dz.runners.map(r=>`<option value="${r}"${String(b.r)===String(r)?' selected':''}>${esc(dz.people[r].name)}</option>`).join('')}</select><input type="number" data-m="${i}" min="0" max="${p.coins}" step="10" value="${b.amt||''}" placeholder="枚数" aria-label="${esc(p.name)}の賭け金">${p.coins<=0?`<button class="ghost" data-a="loan" data-i="${i}">100枚借りる</button>`:''}</div>`}).join('')}</div><button data-a="close">締め切ってスタート</button><p class="note" id="dwarn"></p>`;
   $('dodds').innerHTML=oddsHTML(liveBets());
@@ -297,7 +310,8 @@ function drender(){
 function dwarn(t){const w=$('dwarn');if(w)w.textContent=t}
 $('ds').addEventListener('input',e=>{
  const t=e.target;if(!dz)return;
- if(t.id==='dg'){dz.game=t.value;dsave();return}
+ if(t.id==='singleMenu'){$('dg').value=t.value===''?'':GAMES[t.value];dz.game=$('dg').value;dsave();return}
+ if(t.id==='dg'){$('singleMenu').value='';dz.game=t.value;dsave();return}
  const i=t.dataset.b??t.dataset.m;if(i==null)return;
  const b=dz.bets[i]||(dz.bets[i]={r:'',amt:0});
  if(t.dataset.b!=null)b.r=t.value;else b.amt=Math.max(0,+t.value||0);
@@ -331,6 +345,221 @@ function start(d){
  if(d.tab)setTab(d.tab);
  setMode(bz.mode||'call');wolfDraw();callDraw();bcardDraw();drender();
 }
+// Shared derby. Keep the local derby's state independent.
+const roomId = new URLSearchParams(location.search).get('room');
+const roomURL = id => location.origin + location.pathname + '?room=' + id;
+const panel = $('shared');
+let state, busy = false, polling = false, selected = new Set(), game = rnd(GAMES);
+let serial = 0;
+
+async function request(id, body) {
+ const slot = 'derby-device';
+ let key = localStorage.getItem(slot);
+ if (!key) {
+  key = Array.from(crypto.getRandomValues(new Uint8Array(32)), n=>n.toString(16).padStart(2,'0')).join('');
+  localStorage.setItem(slot,key);
+ }
+ const response = await fetch('/api/'+id, {
+  method:body?'POST':'GET', headers:{'X-Device':key}, body:JSON.stringify(body),
+  signal:AbortSignal.timeout(8000)
+ });
+ if (response.status===404 || response.status===501) throw Error('複数端末で遊ぶには node server.mjs で起動してください');
+ const data = await response.json();
+ if (!response.ok) throw Error(data.error);
+ return data;
+}
+const actionButton = (a,label,ghost=false) =>
+ '<button data-action="'+a+'" class="'+(ghost?'ghost':'')+'">'+label+'</button>';
+
+function contestHTML(s,name){
+ const {active,mode,outcome,answers,own,submitted,turn,total,previous,heat}=s.contest;
+ const eligible=active.includes(s.me);
+ const display=n=>mode==='minority'?['A','B'][n]:n;
+ const button=(v,label)=>`<button data-action="answer" data-id="${v}">${label}</button>`;
+ let html=`<p class="note">自動判定 ・ 第${heat}戦 ・ ${active.length}人</p>`;
+ if(s.mode==='minority'&&mode==='max') html+='<b>決勝は1〜10でかぶらない最大数字</b>';
+ if(mode==='count'){
+  if(previous)html+=`<p>${name(previous.player)}が ${total-previous.value+1}〜${total} を選択</p>`;
+  if(!outcome){
+   html+=`<p class="big">${name(active[turn])}の番 ・ 次は ${total+1}</p>`;
+   if(active[turn]===s.me) html+='<div class="row">'+[1,2,3].filter(n=>total+n<=21).map(n=>
+    button(n,Array.from({length:n},(_,k)=>total+k+1).join('・'))).join('')+'</div>';
+  }
+ }else if(!outcome){
+  html+='<p data-live="progress">回答済み '+submitted.length+' / '+active.length+'人</p>';
+  if(own!=null)html+='<b>あなたの回答 ・ '+display(own)+'</b>';
+  else if(eligible){
+   html+='<p class="note">送信後の変更はできません。全員が答えると一斉公開します。</p><div class="row">';
+   if(mode==='average')html+='<input type="number" id="numberAnswer" min="0" max="100" placeholder="0〜100" aria-label="回答">'+actionButton('answer','回答する');
+   else html+=(mode==='minority'?[0,1]:[1,2,3,4,5,6,7,8,9,10]).map(n=>button(n,display(n))).join('');
+   html+='</div>';
+  }else html+='<p>出走者が回答中です</p>';
+ }
+ if(outcome){
+  const ids=outcome.survivors;
+  html+='<b>'+esc(outcome.label)+'</b>';
+  if(mode!=='count')html+='<div class="chips">'+active.map(i=>`<span>${name(i)} ・ ${display(answers[i])}</span>`).join('')+'</div>';
+  if(ids.length===1){
+   html+='<p class="big">判定 ・ '+name(ids[0])+' が勝利</p>';
+   if(s.host)html+=`<button data-action="win" data-id="${ids[0]}">1着を発表して精算</button>`;
+   else html+='<p>主催者の発表をお待ちください</p>';
+  }else{
+   html+='<p>次の対戦 ・ '+ids.map(name).join('、')+'</p>';
+   if(s.host)html+=actionButton('replay',ids.length===active.length?'再戦する':'次の対戦へ');
+  }
+ }
+ return html;
+}
+
+function drawRoom(s) {
+ if (state && JSON.stringify(state)===JSON.stringify(s)) return;
+ const same = state?.stage===s.stage && state.me===s.me;
+ const keepInputs = same && state.contest?.own===s.contest?.own && JSON.stringify(state.mine)===JSON.stringify(s.mine)
+  && state.people[s.me]?.coins===s.people[s.me]?.coins;
+ if (state && state.round!==s.round) { selected.clear(); game=rnd(GAMES); }
+ state=s;
+ const {host,me,people,phase,runners,mine,last}=s;
+ const name=i=>esc(people[i].name);
+ const score=p=>p.coins-p.debt;
+ const ranking=[...people].sort((a,b)=>score(b)-score(a));
+ const player=people[me];
+ const chips=(ids,a)=>'<div class="chips" data-live="chips">'+ids.map(i=>
+  `<button class="chip ${a==='pick'&&selected.has(i)?'on':''}" data-action="${a}" data-id="${i}">${name(i)}</button>`).join('')+'</div>';
+ let html=`<p class="note">${host?'主催者 ・ ':''}${player?name(me)+' ・ ':''}第${s.round}レース</p>`;
+ if(phase==='entry'){
+  if(host) html+=`<p class="big">参加者を招待</p><div class="row"><input id="invite" readonly aria-label="招待リンク" value="${esc(roomURL(roomId))}">${actionButton('copy','リンクをコピー',true)}</div><p class="note">参加者は同じリンクを各自の端末で開いてください。初期コインは${s.initial}枚です。</p>`;
+  if(!player) html+=`<div class="row"><input id="nickname" maxlength="20" placeholder="お名前" aria-label="お名前">${actionButton('join',host?'主催者も参加する':'参加する')}</div>`;
+  if(host) html+=`${gameMenu("roomMenu",game,true)}<p class="note" id="rule">${esc(game)}</p><p class="note">【自動】は各自のスマホで回答。下の文を編集すると手動判定になります。</p><div class="row"><input id="competition" maxlength="200" aria-label="競技" value="${esc(game)}">${actionButton('random','ランダム',true)}</div>
+   <p class="note">出走者を2人以上選んでください。参加登録は受付開始までです。</p>
+   ${chips(people.map((_,i)=>i),'pick')}${actionButton('open','賭けの受付を始める')}`;
+  else if(player) html+='<p class="big">受付開始をお待ちください</p>';
+ } else if(phase==='final'){
+  html+='<p class="big">最終結果</p><p class="word">'+ranking.filter(p=>score(p)===score(ranking[0])).map(p=>esc(p.name)).join('・')+' 優勝！</p>';
+ } else {
+  html+='<p class="big">'+esc(s.game)+'</p>';
+  if(phase==='bet'||phase==='race'){
+   html+='<div class="odds" data-live="odds">'+oddsHTML(s.amounts,s)+'</div>';
+   if(phase==='bet'){
+    if(player){
+     html+=`<p class="note">持ち ${player.coins}枚 ・ ${mine?name(mine.r)+'に'+mine.amt+'枚で受付済み':'未提出'}</p>`;
+     if(!player.coins) html+=actionButton('loan','100枚借りる');
+     else html+=`<div class="row"><select id="prediction" aria-label="予想"><option value="">出走者を選択</option>${runners.map(i=>`<option value="${i}" ${mine?.r===i?'selected':''}>${name(i)}</option>`).join('')}</select>
+      <input id="stake" aria-label="枚数" type="number" min="1" max="${player.coins}" placeholder="枚数" value="${mine?.amt??''}">
+      ${actionButton('bet',mine?'予想を変更':'予想を送信')}${mine?actionButton('cancel','取り消す',true):''}</div>`;
+    } else if(!host) html+='<p>次のレースの準備中に参加できます</p>';
+    html+='<p class="note" data-live="count">受付済み '+s.count+' / '+people.length+'人</p>';
+    if(host) html+=actionButton('close','締め切ってスタート');
+   } else {
+    if(s.contest)html+=contestHTML(s,name);
+    else {
+    html+='<p>'+(host?'1着の方を選んで発表してください':'受付終了 ・ 結果発表をお待ちください')+'</p>';
+    if(host) html+=chips(runners,'win');
+    }
+    if(host)html+=actionButton('void','返金して受付に戻る',true);
+   }
+  } else {
+   html+='<p class="word">'+name(last.w)+' 1着！</p><div class="pay">'+last.rows.map(x=>
+    `<p><span>${name(x.i)}（${name(x.r)}に${x.amt}枚）</span><span>払戻 ${x.pay}枚</span></p>`).join('')+'</div>';
+   if(host) html+='<div class="row">'+actionButton('next','次のレースへ',true)+actionButton('finish','最終結果を発表')+'</div>';
+  }
+ }
+ html+='<div data-live="ranking" style="width:100%"><h3>順位表（コイン − 借金）</h3>'+ranking.map(p=>
+  `<div class="srow"><span>${1+ranking.findIndex(q=>score(q)===score(p))}</span><span>${esc(p.name)}</span><span>${phase==='bet'&&p.submitted?'受付済み':''}</span><b>${score(p)}枚</b></div>`).join('')+'</div>';
+ // Preserve the native keyboard and open selectors when another player acts.
+ if(keepInputs){
+  const fragment=document.createElement('template');
+  fragment.innerHTML=html;
+  for(const node of fragment.content.querySelectorAll('[data-live]')){
+   panel.querySelector('[data-live="'+node.dataset.live+'"]').replaceWith(node);
+  }
+ }else panel.innerHTML=html;
+}
+
+async function refreshRoom(){
+ if(busy||polling)return;
+ polling=true;
+ const current=serial;
+ try {
+  const s=await request(roomId);
+  if(current===serial){drawRoom(s);$('sync').textContent=''}
+ }catch(e){$('sync').textContent='同期できません。再接続中… '+e.message}
+ finally{polling=false}
+}
+panel.addEventListener('input',({target})=>{
+ if(target.id==='roomMenu')$('competition').value=target.value===''?'':GAMES[target.value];
+ if(target.id==='competition')$('roomMenu').value='';
+ if(['roomMenu','competition'].includes(target.id))$('rule').textContent=$('competition').value;
+});
+$('online').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-action]');
+ if(!b||busy)return;
+ const action=b.dataset.action,i=Number(b.dataset.id);
+ $('feedback').textContent='';
+ busy=true;serial++;
+ try{
+  if(action==='create'){
+   const s=await request('new',{action,initial:Number($('initial').value)});
+   localStorage.setItem('derby-recent',s.id);
+   location.assign(roomURL(s.id));return;
+  }
+  if(action==='copy'){
+   $('invite').select();
+   try{await navigator.clipboard.writeText($('invite').value);$('feedback').textContent='コピーしました'}
+   catch{$('feedback').textContent='選択したリンクをコピーしてください'}
+   return;
+  }
+  if(action==='random'){const pick=rnd(GAMES.filter(g=>g!==$('competition').value));$('competition').value=pick;$('roomMenu').value=GAMES.indexOf(pick);$('rule').textContent=pick;return}
+  if(action==='pick'){
+   if(selected.has(i))selected.delete(i);else selected.add(i);
+   b.classList.toggle('on',selected.has(i));return;
+  }
+  // Embedded browsers may silently decline native confirmation dialogs.
+  const pending=$('confirmDerby');
+  if(action==='back'){pending?.remove();return}
+  const confirmed=pending?.contains(b);
+  pending?.remove();
+  const question=action==='win'&&!state.contest ? state.people[i].name+'を1着にしますか？'
+   : action==='finish' ? 'ダービーを終了して最終順位を発表しますか？'
+   : action==='void' ? '競技を中止して全員に返金しますか？' : '';
+  if(question&&!confirmed){
+   const box=document.createElement('div');
+   box.id='confirmDerby';
+   box.className='row';
+   box.innerHTML=`<strong style="width:100%">${esc(question)}</strong>
+    <button data-action="${action}" data-id="${i}">${action==='win'?'1着を発表して精算':action==='finish'?'終了して発表':'返金する'}</button>
+    ${actionButton('back','キャンセル',true)}`;
+   (b.closest('.chips,.row')||b).after(box);
+   box.scrollIntoView({block:'nearest'});
+   return;
+  }
+  const req={action,stage:state.stage};
+  if(action==='join')req.name=$('nickname').value;
+  if(action==='open')Object.assign(req,{game:$('competition').value,mode:prompts[$('roomMenu').value]?.[0],runners:[...selected]});
+  if(action==='answer')req.value=$('numberAnswer')?$('numberAnswer').valueAsNumber:i;
+  if(action==='win')req.i=i;
+  if(action==='bet')Object.assign(req,{i:parseInt($('prediction').value,10),amt:Number($('stake').value)});
+  if(action==='cancel')Object.assign(req,{action:'bet',i:-1});
+  const next=await request(roomId,req);
+  drawRoom(next);
+  if(action==='win'||action==='finish')panel.scrollIntoView({block:'start'});
+ }catch(err){$('feedback').textContent=err.message}
+ finally{busy=false}
+});
+if(/^[a-f0-9]{20}$/.test(roomId)){
+ $('localDerby').hidden=true;
+ setTab('derby');
+ refreshRoom();
+ setInterval(refreshRoom,1800);
+}else{
+ if(new URLSearchParams(location.search).get("tab")==="derby")setTab("derby");
+ let recent;
+ try{recent=localStorage.getItem('derby-recent')}catch{}
+ $('online').innerHTML=`<div class="row"><label>初期コイン <select id="initial"><option>500</option><option selected>1000</option><option>3000</option></select></label>
+ ${actionButton('create','複数端末で部屋を作る')}
+ ${/^[a-f0-9]{20}$/.test(recent)?'<a style="color:var(--gold)" href="?room='+recent+'">前の部屋へ</a>':''}</div>
+ <p class="note" id="feedback" role="status">${location.protocol==='file:'?'複数端末で遊ぶにはサーバーから開いてください。':'招待リンクから各自のスマホで参加できます。'}</p><h3>1台で遊ぶ</h3>`;
+}
+
 window.claude?.hot?.snapshot?.(()=>({tab,g,bz,dz}));
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
