@@ -97,6 +97,11 @@ summary{cursor:pointer;color:var(--gold)}
 #wNames input{flex:1}
 #ws{overflow-wrap:anywhere}
 </style>
+<div id="hunterLobby" style="text-align:center;margin-bottom:16px">
+<button id="newHunter">複数端末で部屋を作る</button>
+<p id="hunterStatus" role="status">招待リンクを共有すると各自の端末でお題を確認できます。</p>
+<a id="recentHunter" hidden style="color:var(--gold)">前の部屋へ</a>
+<h3>1台で遊ぶ</h3></div>
 <div class="stage" id="wolfSetup">
 <div class="row"><label for="wn">参加人数</label><input id="wn" type="number" min="3" max="12" value="5" style="width:90px"><label for="wt">話し合い</label><select id="wt"><option value="120">2分</option><option value="180" selected>3分</option><option value="300">5分</option></select></div>
 <p class="note">プレイヤー名（任意）・端末を回す順に入力してください。</p>
@@ -388,6 +393,7 @@ let state, busy = false, polling = false, selected = new Set(), game = rnd(GAMES
 let serial = 0;
 
 async function request(id, body) {
+ if(window.roomBackend)return window.roomBackend.request(id,body);
  const slot = 'derby-device';
  let key = localStorage.getItem(slot);
  if (!key) {
@@ -446,7 +452,63 @@ function contestHTML(s,name){
  return html;
 }
 
+let hunterTick;
+function drawHunter(s){
+ const {phase,host,people,me}=s;
+ const roster=people.map(p=>esc(p.name)).join('、');
+ const list=`参加者 ${people.length} / 12人<br>${roster}`;
+ if(state?.phase==='entry' && phase==='entry' && state.me===me && state.host===host){
+  $('roster').innerHTML=list;
+  state=s;
+  return;
+ }
+ clearInterval(hunterTick);
+ state=s;
+ let html=`<p class="note">第${s.round}回 ・ ${host?'主催者 ・ ':''}${me<0?'未参加':esc(people[me].name)}</p>`;
+ if(phase==='entry'){
+  if(host)html+=`<div class="row"><input id="invite" readonly aria-label="招待リンク" value="${esc(roomURL(roomId))}">${actionButton('copy','招待リンクをコピー',true)}</div>`;
+  if(me<0)html+=`<div class="row"><input id="nickname" maxlength="20" placeholder="お名前" aria-label="お名前">${actionButton('join',host?'主催者も参加する':'参加する')}</div>`;
+  html+=`<p id="roster">${list}</p>`;
+  if(host)html+=`<label>話し合い <select id="duration">${[120,180,300].map(t=>`<option value="${t}" ${(s.seconds||180)===t?'selected':''}>${t/60}分</option>`).join('')}</select></label>
+   ${actionButton('deal','お題を配る')}<p class="note">3〜12人で開始できます。7人以上なら庶民は2人です。</p>`;
+  else if(me>=0)html+='<p>主催者がお題を配るまでお待ちください。</p>';
+ }else if(phase==='result'){
+  html+=`<p>庶民は</p><p class="big">${s.wolves.map(i=>esc(people[i].name)).join('、')}</p>
+    <p>お嬢様のお題「${esc(s.pair[0])}」<br>庶民のお題「${esc(s.pair[1])}」</p>`;
+  if(host)html+=actionButton('again','同じメンバーで次へ');
+ }else{
+  if(s.word)html+=`<button data-action="peek" aria-expanded="false">自分のお題を見る</button><p id="secretWord" class="word" hidden>${esc(s.word)}</p>`;
+  else html+='<p>観戦中です。次の回から参加できます。</p>';
+  if(phase==='dealt'){
+   html+='<p>参加者は各自の画面でお題を確認してください。</p>';
+   if(host)html+=actionButton('talk','話し合いを開始');
+  }else{
+   html+='<p class="timer" id="hunterClock"></p><p>話し合いが終わったら、庶民だと思う人を指差してください。</p>';
+   if(host)html+=actionButton('reveal','投票を終えて正体を発表');
+  }
+ }
+ panel.innerHTML=html;
+ if(phase==='talk'){
+  const tick=()=>$('hunterClock').textContent=fmt(Math.max(0,Math.ceil((s.until-Date.now())/1000)));
+  tick();hunterTick=setInterval(tick,500);
+ }
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden && $('secretWord')&&!$('secretWord').hidden)panel.querySelector('[data-action=peek]').click();
+});
+
 function drawRoom(s) {
+ if(s.kind==='hunter'){
+  if(!$('wolf').contains($('online'))){
+   $('wolfSetup').hidden=true;
+   $('hunterLobby').hidden=true;
+   $('wolf').insertBefore($('online'),$('wolfSetup'));
+   $('online').querySelector('a').href='?tab=wolf';
+   setTab('wolf');
+  }
+  if(JSON.stringify(state)!==JSON.stringify(s))drawHunter(s);
+  return;
+ }
  if (state && JSON.stringify(state)===JSON.stringify(s)) return;
  const same = state?.stage===s.stage && state.me===s.me;
  const keepInputs = same && state.contest?.own===s.contest?.own && JSON.stringify(state.mine)===JSON.stringify(s.mine)
@@ -527,7 +589,15 @@ panel.addEventListener('input',({target})=>{
 });
 $('online').addEventListener('click',async e=>{
  const b=e.target.closest('[data-action]');
- if(!b||busy)return;
+ if(!b)return;
+ if(b.dataset.action==='peek'){
+  const word=$('secretWord');
+  word.hidden=!word.hidden;
+  b.textContent=word.hidden?'自分のお題を見る':'お題を隠す';
+  b.setAttribute('aria-expanded',String(!word.hidden));
+  return;
+ }
+ if(busy)return;
  const action=b.dataset.action,i=Number(b.dataset.id);
  $('feedback').textContent='';
  busy=true;serial++;
@@ -568,6 +638,7 @@ $('online').addEventListener('click',async e=>{
    return;
   }
   const req={action,stage:state.stage};
+  if(action==='deal')req.seconds=Number($('duration').value);
   if(action==='join')req.name=$('nickname').value;
   if(action==='open')Object.assign(req,{game:$('competition').value,mode:prompts[$('roomMenu').value]?.[0],runners:[...selected]});
   if(action==='answer')req.value=$('numberAnswer')?$('numberAnswer').valueAsNumber:i;
@@ -583,10 +654,27 @@ $('online').addEventListener('click',async e=>{
 if(/^[a-f0-9]{20}$/.test(roomId)){
  $('localDerby').hidden=true;
  setTab('derby');
- refreshRoom();
- setInterval(refreshRoom,1800);
+ $('hunterLobby').hidden=true;
+ if(window.roomBackend)window.roomBackend.watch(roomId,drawRoom).catch(e=>$('sync').textContent=e.message);
+ else {refreshRoom();setInterval(refreshRoom,1800)}
 }else{
- if(new URLSearchParams(location.search).get("tab")==="derby")setTab("derby");
+ if(new URLSearchParams(location.search).get("tab")==="wolf")setTab("wolf");
+ try{
+  const last=localStorage.getItem('hunter-recent');
+  if(/^[a-f0-9]{20}$/.test(last)){
+   $('recentHunter').href=roomURL(last);
+   $('recentHunter').hidden=false;
+  }
+ }catch{}
+ $('newHunter').onclick=async()=>{
+  $('newHunter').disabled=true;
+  try{
+   const {id}=await request('new',{action:'create',kind:'hunter',initial:1000});
+   localStorage.setItem('hunter-recent',id);
+   location.assign(roomURL(id));
+  }catch(e){$('hunterStatus').textContent=e.message}
+  finally{$('newHunter').disabled=false}
+ };
  let recent;
  try{recent=localStorage.getItem('derby-recent')}catch{}
  $('online').innerHTML=`<div class="row"><label>初期コイン <select id="initial"><option>500</option><option selected>1000</option><option>3000</option></select></label>

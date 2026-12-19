@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "rooms": {
+      "$id": {
+        ".read": "auth != null && data.child('owner').val() === auth.uid",
+        ".write": "auth != null && $id.matches(/^[a-f0-9]{20}$/) && ((!data.exists() && newData.child('owner').val() === auth.uid) || data.child('owner').val() === auth.uid)",
+        "owner": {
+          ".read": "auth != null",
+          ".validate": "newData.isString() && (!data.exists() || data.val() === newData.val())"
+        },
+        "public": { ".read": "auth != null" },
+        "views": {
+          "$uid": { ".read": "auth != null && auth.uid === $uid" }
+        },
+        "requests": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('owner').exists() && !data.exists()",
+            ".validate": "newData.isString() && newData.val().length <= 2048"
+          }
+        }
+      }
+    }
+  }
+}
