@@ -91,11 +91,20 @@ summary{cursor:pointer;color:var(--gold)}
 <section id="wolf" hidden>
 <h2>庶民ハンター</h2>
 <p class="desc">お嬢様（多数派）と庶民（少数派）に、どちらのお題を配るかは毎回ランダムです。話し合いで庶民を見つけ出してください。</p>
-<div class="stage" id="ws">
+<style>
+#wNames{display:grid;width:min(100%,480px);grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+#wNames label{display:flex;gap:8px;align-items:center}
+#wNames input{flex:1}
+#ws{overflow-wrap:anywhere}
+</style>
+<div class="stage" id="wolfSetup">
 <div class="row"><label for="wn">参加人数</label><input id="wn" type="number" min="3" max="12" value="5" style="width:90px"><label for="wt">話し合い</label><select id="wt"><option value="120">2分</option><option value="180" selected>3分</option><option value="300">5分</option></select></div>
+<p class="note">プレイヤー名（任意）・端末を回す順に入力してください。</p>
+<div id="wNames"></div>
 <button id="wgo">お茶会をはじめる</button>
 <p class="note">端末を1台、順番に回して使います。7人以上のときは庶民が2人になります。</p>
 </div>
+<div class="stage" id="ws" hidden></div>
 <details><summary>遊び方</summary>
 <p>1. 端末を順番に回し、自分のお題だけをこっそり確認します。自分が庶民かどうかは、自分でもわかりません。<br>2. 時間内に、お題についてお嬢様らしく語り合います。お題そのものを口にするのは禁止ですわ。<br>3. 時間が来たら「せーの」で庶民だと思う方を指差します。<br>4. 庶民が最多票なら、お嬢様の勝ち。ただし庶民は最後にお嬢様側のお題を当てれば逆転勝ちです。</p>
 </details>
@@ -170,34 +179,56 @@ function countdown(k,secs,el){clearInterval(T[k]);let r=secs;el.classList.remove
 function setTab(t){tab=t;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.t===t);for(const s of ['derby','wolf','card','bingo'])$(s).hidden=s!==t}
 for(const b of document.querySelectorAll('nav button'))b.addEventListener('click',()=>setTab(b.dataset.t));
 
-const wsHome=$('ws').innerHTML;
+function wolfCount(){
+ return Math.min(12,Math.max(3,Math.trunc(+$('wn').value)||5));
+}
+function updateNameFields(){
+ [...$('wNames').children].forEach((label,i)=>label.hidden=i>=wolfCount());
+}
+$('wNames').innerHTML=Array.from({length:12},(_,i)=>
+ `<label>${i+1}<input maxlength="20" aria-label="プレイヤー${i+1}の名前" placeholder="プレイヤー ${i+1}"></label>`).join('');
+$('wn').addEventListener('input',updateNameFields);
+$('wn').addEventListener('change',()=>{$('wn').value=wolfCount();updateNameFields()});
+updateNameFields();
+function wolfName(i){
+ const name=g.names?.[i]||'プレイヤー '+(i+1);
+ return esc(name)+(g.names?.some((other,j)=>j!==i&&other===name)?'（'+(i+1)+'番）':'');
+}
 function wolfDraw(){
  const s=$('ws');
- if(!g){s.innerHTML=wsHome;return}
+ $('wolfSetup').hidden=!!g;
+ s.hidden=!g;
+ if(!g){s.replaceChildren();return}
  if(g.phase==='pass'){
-  if(!g.show)s.innerHTML=`<p class="big">プレイヤー ${g.i+1} 様</p><p class="note">ほかの方に見えないよう、端末をお受け取りください。</p><button data-a="view">お題を拝見する</button><p class="note">${g.i+1} / ${g.n} 人目</p>`;
+  if(!g.show)s.innerHTML=`<p class="big">${wolfName(g.i)} 様</p><p class="note">ほかの方に見えないよう、端末をお受け取りください。</p><button data-a="view">お題を拝見する</button><p class="note">${g.i+1} / ${g.n} 人目</p>`;
   else{const w=g.wolves.includes(g.i)?g.pair[1]:g.pair[0];s.innerHTML=`<p class="note">あなたのお題は</p><p class="word">${esc(w)}</p><button data-a="hide">覚えましたわ（隠す）</button>`}
  }else if(g.phase==='talk'){
   s.innerHTML=`<p class="big">どなたが庶民か、優雅にお話しあそばせ</p><p class="timer" id="wtm">${fmt(g.t)}</p><div class="row"><button data-a="tstart">タイマー開始</button><button class="ghost" data-a="reveal">投票が済みましたわ</button></div><p class="note">お題そのものを言うのは禁止ですわ。</p>`;
  }else{
-  const who=g.wolves.map(i=>'プレイヤー '+(i+1)+' 様').join('、');
-  s.innerHTML=`<p class="note">庶民の正体は……</p><p class="word">${who}</p><p class="big" style="font-size:22px">お嬢様のお題「${esc(g.pair[0])}」<br>庶民のお題「${esc(g.pair[1])}」</p><p class="note">庶民が見破られた場合でも、お嬢様側のお題を当てていれば庶民の逆転勝ちですわ。</p><div class="row"><button data-a="again">もう一度遊ぶ</button><button class="ghost" data-a="home">人数を変える</button></div>`;
+  const who=g.wolves.map(i=>wolfName(i)+' 様').join('、');
+  s.innerHTML=`<p class="note">庶民の正体は……</p><p class="word">${who}</p><p class="big" style="font-size:22px">お嬢様のお題「${esc(g.pair[0])}」<br>庶民のお題「${esc(g.pair[1])}」</p><p class="note">庶民が見破られた場合でも、お嬢様側のお題を当てていれば庶民の逆転勝ちですわ。</p><div class="row"><button data-a="again">もう一度遊ぶ</button><button class="ghost" data-a="home">名前・人数を変える</button></div>`;
  }
 }
 function drawWolfPair(previous){
  const choices=previous ? W.filter(pair=>!pair.every(word=>previous.includes(word))) : W;
  return shuffle(rnd(choices));
 }
-function wolfStart(){const n=Math.min(12,Math.max(3,+$('wn').value||5));const k=n>=7?2:1;g={n,pair:drawWolfPair(),wolves:shuffle([...Array(n).keys()]).slice(0,k),i:0,show:false,phase:'pass',t:+$('wt').value||180,wt:$('wt').value};wolfDraw()}
+function wolfStart(previous){
+ const n=wolfCount();
+ const names=[...$('wNames').querySelectorAll('input')].slice(0,n).map(el=>el.value.trim()||el.placeholder);
+ g={n,names,pair:drawWolfPair(previous),wolves:shuffle([...Array(n).keys()]).slice(0,n>=7?2:1),
+    i:0,show:false,phase:'pass',t:+$('wt').value||180};
+ wolfDraw();
+}
+$('wgo').addEventListener('click',()=>wolfStart());
 $('ws').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.id==='wgo')return wolfStart();
  const a=b.dataset.a;
  if(a==='view'){g.show=true}
  else if(a==='hide'){g.show=false;g.i++;if(g.i>=g.n)g.phase='talk'}
  else if(a==='tstart'){countdown('w',g.t,$('wtm'));return}
  else if(a==='reveal'){clearInterval(T.w);g.phase='reveal'}
- else if(a==='again'){const n=g.n,t=g.t;g={n,pair:drawWolfPair(g.pair),wolves:shuffle([...Array(n).keys()]).slice(0,n>=7?2:1),i:0,show:false,phase:'pass',t}}
+ else if(a==='again')return wolfStart(g.pair);
  else if(a==='home'){g=null}
  wolfDraw();
 });
