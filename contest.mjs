@@ -1,4 +1,4 @@
-export const modes = ['minority','max','min','average','count'];
+export const modes = ['minority','max','min','average','count','clock','rps','lucky'];
 
 export function startContest(mode, runners) {
   return { mode, active:[...runners], turn:0, total:0, answers:{}, heat:1 };
@@ -19,7 +19,9 @@ export function play(c, player, value) {
     return;
   }
 
-  const [low, high] = mode === 'average' ? [0,100] : mode === 'minority' ? [0,1] : [1,10];
+  const [low, high] = mode === 'clock' ? [0,Number.MAX_SAFE_INTEGER] :
+    mode === 'rps' ? [0,2] :
+    ['average','lucky'].includes(mode) ? [0,100] : mode === 'minority' ? [0,1] : [1,10];
   if (value < low || value > high || player in answers) throw Error('回答済み、または範囲外です');
   answers[player] = value;
   if (!active.every(i => i in answers)) return;
@@ -27,7 +29,18 @@ export function play(c, player, value) {
   const values = Object.values(answers);
   const frequency = n => values.filter(v => v === n).length;
   let label, survivors;
-  if (mode === 'minority') {
+  if (mode === 'rps') {
+    const wins = hand => frequency((hand+1)%3);
+    const best = Math.max(...values.map(wins));
+    label = '最多勝 ・ '+best+'勝';
+    survivors = active.filter(i => wins(answers[i]) === best);
+  } else if (mode === 'clock' || mode === 'lucky') {
+    const target = mode === 'clock' ? 10000 : Math.floor(Math.random()*101);
+    const distance = n => Math.abs(n-target);
+    const best = Math.min(...values.map(distance));
+    label = mode === 'clock' ? '最小誤差 '+best+'ミリ秒' : '当たりは '+target+' ・ 最小差 '+best;
+    survivors = active.filter(i => distance(answers[i]) === best);
+  } else if (mode === 'minority') {
     const a = frequency(0), b = frequency(1);
     label = `A が ${a}人 ・ B が ${b}人`;
     survivors = active.filter(i => frequency(answers[i]) < active.length/2);

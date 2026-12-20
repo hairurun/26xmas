@@ -20,6 +20,15 @@ export function update(room, key, req) {
     return;
   }
   if (room.kind === 'hunter') return hunter(room,key,req);
+  const mini = room.kind === 'mini';
+  if (mini) {
+    check(['open','answer','replay','lobby'].includes(action),'この部屋では使えません');
+    if (action === 'lobby') {
+      check(key === room.host && phase === 'race','主催者専用です');
+      Object.assign(room,{phase:'entry',contest:null,runners:[],mode:null,game:'',stage:room.stage+1,round:room.round+1});
+      return;
+    }
+  }
   if (action === 'bet' || action === 'loan') {
     check(me >= 0 && phase === 'bet', '受付時間外です');
     const p = people[me];
@@ -55,14 +64,16 @@ export function update(room, key, req) {
   check(room.host === key, '主催者専用です');
   const rows = Object.entries(bets).flatMap(([id,b]) => selections(b).map(({r,amt}) => ({i:Number(id),r,amt})));
   if (phase === 'entry' && action === 'open') {
-    const ids = [...new Set(req.runners)];
+    const ids = mini ? people.map((_,i)=>i) : [...new Set(req.runners)];
     check(ids.length >= 2 && ids.every(n => Number.isInteger(n) && people[n]), '出走者を2人以上選んでください');
     check(typeof req.game === 'string' && req.game.trim() && req.game.length <= 200, '競技を入力してください');
+    check(!mini || modes.includes(req.mode),'ゲームを選んでください');
     room.mode = modes.includes(req.mode) ? req.mode : null;
     check(room.mode !== 'minority' || ids.length >= 3, '少数派ゲームは3人以上で遊べます');
     room.game = req.game.trim();
     room.runners = ids;
-    room.phase = 'bet';
+    room.phase = mini ? 'race' : 'bet';
+    if (mini) room.contest = startContest(room.mode, ids);
   } else if (phase === 'bet' && action === 'close') {
     check(rows.length, 'まだ誰も賭けていません');
     for (const x of rows) people[x.i].coins -= x.amt;
@@ -73,7 +84,8 @@ export function update(room, key, req) {
   } else if (phase === 'race' && action === 'void') {
     delete room.contest;
     for (const x of rows) people[x.i].coins += x.amt;
-    room.phase = 'bet';
+    room.phase = mini ? 'race' : 'bet';
+    if (mini) room.contest = startContest(room.mode, ids);
   } else if (phase === 'race' && action === 'win') {
     if (contest) check(contest.outcome?.survivors.length === 1 && contest.outcome.survivors[0] === i, '判定結果を確認してください');
     check(runners.includes(i), '出走者を選んでください');
@@ -98,7 +110,7 @@ export function update(room, key, req) {
 
 export function createRoom(key, req) {
   check(req?.action === 'create' && [500,1000,3000].includes(req.initial), '初期枚数を確認してください');
-  return { host:key, kind:req.kind==='hunter'?'hunter':'derby', initial:req.initial,
+  return { host:key, kind:['hunter','mini'].includes(req.kind)?req.kind:'derby', initial:req.initial,
     stage:0, round:1, people:[], runners:[], bets:{}, phase:'entry' };
 }
 

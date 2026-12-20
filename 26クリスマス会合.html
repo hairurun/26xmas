@@ -37,6 +37,7 @@ nav button[aria-selected=true]{background:var(--bg);color:var(--gold);border-col
 <header>
 <nav role="tablist">
 <button role="tab" data-t="derby" aria-selected="true">ダービー</button>
+<button role="tab" data-t="mini" aria-selected="false">ミニゲーム</button>
 <button role="tab" data-t="wolf" aria-selected="false">庶民ハンター</button>
 <button role="tab" data-t="card" aria-selected="false">言い換えカード</button>
 <button role="tab" data-t="bingo" aria-selected="false">ビンゴ</button>
@@ -95,6 +96,14 @@ summary{cursor:pointer;color:var(--gold)}
 <div class="stand" id="dstand" hidden></div></div>
 </section>
 
+<section id="mini" hidden>
+<h2>ミニゲーム</h2>
+<p class="desc">2人から遊べるスマホ対戦。主催者はゲーム中も部屋を開いておいてください。</p>
+<div id="miniLobby" class="stage">
+<button id="newMini">部屋を作る</button>
+<p id="miniStatus" role="status"></p>
+<div id="miniList" style="text-align:left"></div>
+</div></section>
 <section id="wolf" hidden>
 <h2>庶民ハンター</h2>
 <p class="desc">お嬢様（多数派）と庶民（少数派）に、どちらのお題を配るかは毎回ランダムです。話し合いで庶民を見つけ出してください。</p>
@@ -188,7 +197,7 @@ let tab='derby',g=null,deck=[],T={};
 
 function countdown(k,secs,el){clearInterval(T[k]);let r=secs;el.classList.remove('done');const f=()=>{el.textContent=fmt(r);if(r<=0){clearInterval(T[k]);el.classList.add('done');el.textContent='お時間ですわ';return}r--};f();T[k]=setInterval(f,1000)}
 
-function setTab(t){tab=t;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.t===t);for(const s of ['derby','wolf','card','bingo'])$(s).hidden=s!==t}
+function setTab(t){tab=t;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-selected',b.dataset.t===t);for(const s of ['derby','mini','wolf','card','bingo'])$(s).hidden=s!==t}
 for(const b of document.querySelectorAll('nav button'))b.addEventListener('click',()=>setTab(b.dataset.t));
 
 function wolfCount(){
@@ -304,6 +313,9 @@ const prompts=[
  ['average','平均の3分の2｜0〜100の整数を選び、全員の平均の3分の2に最も近い人'],
  ['count','21を言ったら負け｜順番に1〜3個ずつ数え、21で脱落。最後の1人が勝ち'],
  ['min','かぶらない最小数字｜1〜10で誰とも重ならない最小の数字が勝ち'],
+ ['rps','総当たりじゃんけん｜全員が一度だけ手を選び、ほかの全員と対戦。勝った人数が最多の人が勝ち'],
+ ['clock','体感10秒｜スタートから10秒だと思ったらストップ。誤差が最小の人が勝ち'],
+ ['lucky','ラッキーナンバー｜0〜100の整数を予想。全員の回答後に抽選する数字に最も近い人が勝ち'],
  ['', '山手線ゲーム｜テーマに沿って順番に回答。重複や3秒の沈黙で脱落'],
  ['', '都道府県チャレンジ｜30秒で異なる都道府県を一番多く言えた人'],
  ['', 'まばたき我慢対決｜最後にまばたきした人。目に違和感があればすぐ終了'],
@@ -313,8 +325,20 @@ const prompts=[
  ['', '3文字しりとり｜3文字限定で最後まで残った人'],
  ['', 'じゃんけん最弱王｜ペアで負けた人が勝ち進む。余った人は次へ'],
  ['', '逆さ言葉｜主催者が出す5単語を逆から読み、先に正解した回数が最も多い人'],
- ['', '後出しじゃんけん｜主催者の勝ち・負け・あいこの指示に最後まで従えた人']
+ ['', '後出しじゃんけん｜主催者の勝ち・負け・あいこの指示に最後まで従えた人'],
+ ['', '拍手の倍数｜順に1から数え、3の倍数だけ声を出さず拍手。間違えたら脱落、最後の1人が勝ち'],
+ ['', '引き算リレー｜100から順番に7ずつ引く。マイナスも続行。誤答か3秒の沈黙で脱落、最後の1人が勝ち'],
+ ['', '濁点禁止しりとり｜濁点・半濁点、重複、「ん」で脱落。最後の1人が勝ち'],
+ ['', 'はい禁止面接｜主催者の質問に順番に答える。はい・いいえ・3秒の沈黙で脱落。最後の1人が勝ち'],
+ ['', 'カタカナ禁止実況｜好きな映画のあらすじを順に1文ずつ話す。外来語か5秒の沈黙で脱落。最後の1人が勝ち'],
+ ['', '指の合計予想｜順に合計を宣言し全員で片手の指を0〜5本出す。最初に当てた人が勝ち'],
+ ['', '連想の落とし穴｜雪から始めて前の言葉から連想した語を順に言う。同じ語か3秒の沈黙で脱落、最後の1人が勝ち']
 ];
+const miniGames=prompts.filter(([mode])=>mode);
+$('miniList').innerHTML=miniGames.map(([,text])=>{
+ const [title,rule]=text.split('｜');
+ return `<details style="padding:8px"><summary style="cursor:pointer">${esc(title)}</summary><p>${esc(rule)}</p></details>`;
+}).join('');
 const GAMES=prompts.map(([,title])=>title);
 function gameMenu(id,current,online){
  return `<select id="${id}" aria-label="お題一覧" style="width:min(100%,26em)">
@@ -466,7 +490,7 @@ const actionButton = (a,label,ghost=false) =>
 function contestHTML(s,name){
  const {active,mode,outcome,answers,own,submitted,turn,total,previous,heat}=s.contest;
  const eligible=active.includes(s.me);
- const display=n=>mode==='minority'?['A','B'][n]:n;
+ const display=n=>mode==='clock'?(n/1000).toFixed(3)+'秒':mode==='rps'?['グー','チョキ','パー'][n]:mode==='minority'?['A','B'][n]:n;
  const button=(v,label)=>`<button data-action="answer" data-id="${v}">${label}</button>`;
  let html=`<p class="note">自動判定 ・ 第${heat}戦 ・ ${active.length}人</p>`;
  if(s.mode==='minority'&&mode==='max') html+='<b>決勝は1〜10でかぶらない最大数字</b>';
@@ -482,7 +506,9 @@ function contestHTML(s,name){
   if(own!=null)html+='<b>あなたの回答 ・ '+display(own)+'</b>';
   else if(eligible){
    html+='<p class="note">送信後の変更はできません。全員が答えると一斉公開します。</p><div class="row">';
-   if(mode==='average')html+='<input type="number" id="numberAnswer" min="0" max="100" placeholder="0〜100" aria-label="回答">'+actionButton('answer','回答する');
+   if(mode==='clock')html+=actionButton('startClock','スタート');
+   else if(mode==='rps')html+=[0,1,2].map(n=>button(n,display(n))).join('');
+   else if(mode==='average'||mode==='lucky')html+='<input type="number" id="numberAnswer" min="0" max="100" placeholder="0〜100" aria-label="回答">'+actionButton('answer','回答する');
    else html+=(mode==='minority'?[0,1]:[1,2,3,4,5,6,7,8,9,10]).map(n=>button(n,display(n))).join('');
    html+='</div>';
   }else html+='<p>出走者が回答中です</p>';
@@ -493,6 +519,7 @@ function contestHTML(s,name){
   if(mode!=='count')html+='<div class="chips">'+active.map(i=>`<span>${name(i)} ・ ${display(answers[i])}</span>`).join('')+'</div>';
   if(ids.length===1){
    html+='<p class="big">判定 ・ '+name(ids[0])+' が勝利</p>';
+   if(s.kind==='mini')return html;
    if(s.host)html+=`<button data-action="win" data-id="${ids[0]}">1着を発表して精算</button>`;
    else html+='<p>主催者の発表をお待ちください</p>';
   }else{
@@ -548,7 +575,31 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden && $('secretWord')&&!$('secretWord').hidden)panel.querySelector('[data-action=peek]').click();
 });
 
+function miniHTML(s,name){
+ const {host,people,me,phase}=s;
+ let html=host?'<b>主催者</b>':'';
+ if(me>=0)html+='<p>参加中 ・ '+name(me)+'</p>';
+ if(phase==='entry'){
+  if(host)html+=`<div class="row"><input id="invite" readonly aria-label="招待リンク" value="${esc(roomURL(roomId))}">${actionButton('copy','リンクをコピー',true)}</div>`;
+  if(me<0)html+=`<div class="row"><input id="nickname" maxlength="20" placeholder="お名前">${actionButton('join',host?'主催者も参加する':'参加する')}</div>`;
+  html+=`<p data-live="roster">参加者 ${people.length}人 ・ ${people.map((_,i)=>name(i)).join('、')}</p>`;
+  if(host)html+=`<select id="miniMenu" aria-label="ゲーム">${miniGames.map(([mode,title])=>`<option value="${mode}">${esc(title.split('｜')[0])}</option>`).join('')}</select>
+   <p id="miniRule">${esc(miniGames[0][1].split('｜')[1])}</p>${actionButton('open','全員でスタート')}`;
+  else if(me>=0)html+='<p>主催者がゲームを選んでいます</p>';
+ }else{
+  html+='<p class="big">'+esc(s.game)+'</p>'+contestHTML(s,name);
+  if(host)html+=actionButton('lobby',s.contest.outcome?.survivors.length===1?'次のゲームへ':'中断して選び直す',true);
+ }
+ return html;
+}
+
 function drawRoom(s) {
+ if(s.kind==='mini'&&!$('mini').contains($('online'))){
+  $('miniLobby').hidden=true;
+  $('mini').append($('online'));
+  $('online').querySelector('a').href='?tab=mini';
+  setTab('mini');
+ }
  if(s.kind==='hunter'){
   if(!$('wolf').contains($('online'))){
    $('wolfSetup').hidden=true;
@@ -573,7 +624,10 @@ function drawRoom(s) {
  const player=people[me];
  const chips=(ids,a)=>'<div class="chips" data-live="chips">'+ids.map(i=>
   `<button class="chip ${a==='pick'&&selected.has(i)?'on':''}" data-action="${a}" data-id="${i}">${name(i)}</button>`).join('')+'</div>';
- let html=`<p class="note">${host?'主催者 ・ ':''}${player?name(me)+' ・ ':''}第${s.round}レース</p>`;
+ let html;
+ if(s.kind==='mini')html=miniHTML(s,name);
+ else{
+ html=`<p class="note">${host?'主催者 ・ ':''}${player?name(me)+' ・ ':''}第${s.round}レース</p>`;
  if(phase==='entry'){
   if(host) html+=`<p class="big">参加者を招待</p><div class="row"><input id="invite" readonly aria-label="招待リンク" value="${esc(roomURL(roomId))}">${actionButton('copy','リンクをコピー',true)}</div><p class="note">参加者は同じリンクを各自の端末で開いてください。初期コインは${s.initial}枚です。</p>`;
   if(!player) html+=`<div class="row"><input id="nickname" maxlength="20" placeholder="お名前" aria-label="お名前">${actionButton('join',host?'主催者も参加する':'参加する')}</div>`;
@@ -614,6 +668,7 @@ function drawRoom(s) {
  }
  html+='<div data-live="ranking" style="width:100%"><h3>順位表（コイン − 借金）</h3>'+ranking.map(p=>
   `<div class="srow"><span>${1+ranking.findIndex(q=>score(q)===score(p))}</span><span>${esc(p.name)}</span><span>${phase==='bet'&&p.submitted?'受付済み':''}</span><b>${score(p)}枚</b></div>`).join('')+'</div>';
+ }
  // Preserve the native keyboard and open selectors when another player acts.
  if(keepInputs){
   const fragment=document.createElement('template');
@@ -636,6 +691,7 @@ async function refreshRoom(){
 }
 panel.addEventListener('input',({target})=>{
  if(target.dataset.runner!=null)readSlip(target.closest('[data-player]'));
+ if(target.id==='miniMenu')$('miniRule').textContent=miniGames[target.selectedIndex][1].split('｜')[1];
  if(target.id==='roomMenu')$('competition').value=target.value===''?'':GAMES[target.value];
  if(target.id==='competition')$('roomMenu').value='';
  if(['roomMenu','competition'].includes(target.id))$('rule').textContent=$('competition').value;
@@ -652,6 +708,13 @@ $('online').addEventListener('click',async e=>{
  }
  if(busy)return;
  const action=b.dataset.action,i=Number(b.dataset.id);
+ if(action==='startClock'){
+  b.dataset.started=performance.now();
+  b.dataset.action='answer';
+  b.textContent='ストップ';
+  return;
+ }
+ if(b.dataset.started && !b.dataset.id)b.dataset.id=Math.round(performance.now()-Number(b.dataset.started));
  $('feedback').textContent='';
  busy=true;serial++;
  try{
@@ -676,7 +739,7 @@ $('online').addEventListener('click',async e=>{
   if(action==='back'){pending?.remove();return}
   const confirmed=pending?.contains(b);
   pending?.remove();
-  const question=action==='win'&&!state.contest ? state.people[i].name+'を1着にしますか？'
+  const question=action==='lobby'&&state.contest.outcome?.survivors.length!==1?'対戦を中断しますか？':action==='win'&&!state.contest ? state.people[i].name+'を1着にしますか？'
    : action==='finish' ? 'ダービーを終了して最終順位を発表しますか？'
    : action==='void' ? '競技を中止して全員に返金しますか？' : '';
   if(question&&!confirmed){
@@ -684,7 +747,7 @@ $('online').addEventListener('click',async e=>{
    box.id='confirmDerby';
    box.className='row';
    box.innerHTML=`<strong style="width:100%">${esc(question)}</strong>
-    <button data-action="${action}" data-id="${i}">${action==='win'?'1着を発表して精算':action==='finish'?'終了して発表':'返金する'}</button>
+    <button data-action="${action}" data-id="${i}">${action==='win'?'1着を発表して精算':action==='finish'?'終了して発表':action==='lobby'?'中断する':'返金する'}</button>
     ${actionButton('back','キャンセル',true)}`;
    (b.closest('.chips,.row')||b).after(box);
    box.scrollIntoView({block:'nearest'});
@@ -693,8 +756,10 @@ $('online').addEventListener('click',async e=>{
   const req={action,stage:state.stage};
   if(action==='deal')req.seconds=Number($('duration').value);
   if(action==='join')req.name=$('nickname').value;
-  if(action==='open')Object.assign(req,{game:$('competition').value,mode:prompts[$('roomMenu').value]?.[0],runners:[...selected]});
-  if(action==='answer')req.value=$('numberAnswer')?$('numberAnswer').valueAsNumber:i;
+  if(action==='open'&&state.kind==='mini'){
+   [req.mode,req.game]=miniGames[$('miniMenu').selectedIndex];
+  }else if(action==='open')Object.assign(req,{game:$('competition').value,mode:prompts[$('roomMenu').value]?.[0],runners:[...selected]});
+  if(action==='answer')req.value=$('numberAnswer')?$('numberAnswer').valueAsNumber:Number(b.dataset.id);
   if(action==='win')req.i=i;
   if(action==='bet'){
    const {picks,error}=readSlip(panel.querySelector('[data-player]'));
@@ -708,6 +773,14 @@ $('online').addEventListener('click',async e=>{
  }catch(err){$('feedback').textContent=err.message}
  finally{busy=false}
 });
+$('newMini').onclick=async()=>{
+ $('newMini').disabled=true;
+ try{
+  const {id}=await request('new',{action:'create',kind:'mini',initial:1000});
+  location.assign(roomURL(id));
+ }catch(e){$('miniStatus').textContent=e.message}
+ finally{$('newMini').disabled=false}
+};
 if(/^[a-f0-9]{20}$/.test(roomId)){
  $('localDerby').hidden=true;
  setTab('derby');
@@ -715,6 +788,7 @@ if(/^[a-f0-9]{20}$/.test(roomId)){
  if(window.roomBackend)window.roomBackend.watch(roomId,drawRoom).catch(e=>$('sync').textContent=e.message);
  else {refreshRoom();setInterval(refreshRoom,1800)}
 }else{
+ if(new URLSearchParams(location.search).get("tab")==="mini")setTab("mini");
  if(new URLSearchParams(location.search).get("tab")==="wolf")setTab("wolf");
  try{
   const last=localStorage.getItem('hunter-recent');

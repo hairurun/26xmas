@@ -48,3 +48,12 @@ test('21で脱落し次の人から再開', () => {
   assert.equal(next.turn,0);
   assert.equal(next.total,0);
 });
+
+test('総当たりの最多勝、体感時間の同差、抽選の最短距離',()=>{
+  assert.deepEqual(run('rps',[0,1,1,2]).outcome.survivors,[0]);
+  assert.deepEqual(run('clock',[9999,10001,9700]).outcome.survivors,[0,1]);
+  assert.throws(()=>run('clock',[-1,0]));
+  assert.throws(()=>run('rps',[3,1]));
+  const result=run('lucky',[0,1]).outcome;
+  assert.deepEqual(result.survivors,result.label.startsWith('当たりは 0 ')?[0]:[1]);
+});

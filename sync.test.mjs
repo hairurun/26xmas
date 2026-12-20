@@ -88,3 +88,18 @@ test('複数人への賭けはまとめて変更・取消・返金し、的中�
   assert.deepEqual(balances(),[850,1150,1000]);
   assert.deepEqual(view('c').last.rows.map(x=>x.pay),[0,150,450]);
 });
+
+test('ミニゲームは全員参加で回答を伏せ、主催者だけが次のゲームに移れる',()=>{
+  const {room,view,batch}=game('mini');
+  batch({host:{action:'open',game:'じゃんけん',mode:'rps'}});
+  batch({a:{action:'answer',value:0}});
+  assert.equal(view('b').contest.answers,undefined);
+  assert.equal(view('a').contest.own,0);
+  batch({b:{action:'answer',value:1},c:{action:'answer',value:1}});
+  assert.deepEqual(view('c').contest.outcome.survivors,[0]);
+  batch({a:{action:'lobby'}});
+  assert.ok(room.views.a.error);
+  batch({host:{action:'lobby'}});
+  assert.equal(view('a').phase,'entry');
+  assert.equal(view('a').people.length,3);
+});
