@@ -47,7 +47,7 @@ test('ダービーは各自の予想と未確定の回答をほかの人に配�
   const {room,view,batch}=game('derby');
   batch({host:{action:'open',game:'平均',mode:'average',runners:[0,1,2]}});
   batch({a:{action:'bet',i:0,amt:100},b:{action:'bet',i:1,amt:100}});
-  assert.equal(view('a').mine.r,0);
+  assert.equal(view('a').mine[0].r,0);
   assert.equal(view('c').mine,undefined);
   batch({host:{action:'close'}});
   batch({a:{action:'answer',value:10}});
@@ -56,4 +56,35 @@ test('ダービーは各自の予想と未確定の回答をほかの人に配�
   batch({b:{action:'answer',value:20},c:{action:'answer',value:60}});
   batch({host:{action:'win',i:1}});
   assert.equal(view('b').people[1].coins,1100);
+});
+
+test('複数人への賭けはまとめて変更・取消・返金し、的中分だけ払い戻す',()=>{
+  const {room,view,batch}=game('derby');
+  batch({host:{action:'open',game:'レース',runners:[0,1]}});
+  const bet=(...picks)=>batch({a:{action:'bet',picks}});
+  const picks=[{r:0,amt:200},{r:1,amt:100}];
+  bet(...picks);
+  for(const bad of [[{r:0,amt:901},picks[1]],[picks[1],picks[1]],[{r:2,amt:1}],[{r:1,amt:0.5}],[]]){
+    bet(...bad);
+    assert.ok(room.views.a.error);
+    assert.deepEqual(view('a').mine,picks);
+  }
+  bet(picks[1]);
+  assert.deepEqual(view('a').mine,[picks[1]]);
+  batch({a:{action:'bet',i:-1}});
+  assert.equal(view('b').count,0);
+  bet(...picks);
+  batch({b:{action:'bet',i:1,amt:300}});
+  assert.equal(view('c').count,2);
+  assert.equal(view('c').mine,undefined);
+  assert.deepEqual(view('c').amounts,[{r:0,amt:200},{r:1,amt:400}]);
+  const balances=()=>view('c').people.map(p=>p.coins);
+  batch({host:{action:'close'}});
+  assert.deepEqual(balances(),[700,700,1000]);
+  batch({host:{action:'void'}});
+  assert.deepEqual(balances(),[1000,1000,1000]);
+  batch({host:{action:'close'}});
+  batch({host:{action:'win',i:1}});
+  assert.deepEqual(balances(),[850,1150,1000]);
+  assert.deepEqual(view('c').last.rows.map(x=>x.pay),[0,150,450]);
 });

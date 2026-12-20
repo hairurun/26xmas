@@ -2,6 +2,11 @@ import { modes, startContest, play, replay, publicContest } from './contest.mjs'
 const words=[['シャンパン','シャンメリー'],['ブッシュ・ド・ノエル','コンビニのロールケーキ'],['キャビア','いくら'],['ローストチキン','からあげ'],['暖炉','こたつ'],['舞踏会','盆踊り'],['シャンデリア','ミラーボール'],['ティーカップ','マグカップ'],['別荘','実家'],['リムジン','路線バス'],['香水','柔軟剤'],['ティアラ','カチューシャ'],['執事','お母さん'],['アフタヌーンティー','ドリンクバー'],['トリュフ','しいたけ'],['ペルシャ猫','三毛猫'],['グランドピアノ','鍵盤ハーモニカ'],['オペラ鑑賞','カラオケ'],['宝石箱','お菓子の缶'],['フィナンシェ','カステラ'],['クリスマスディナー','鍋パーティー'],['サンタクロース','宅配便のお兄さん'],['燭台','懐中電灯'],['クルーズ船','フェリー']];
 const check = (ok, message) => { if (!ok) throw new Error(message); };
 
+// Earlier rooms saved one object per bettor.
+function selections(bet) {
+  return Array.isArray(bet) ? bet : [bet];
+}
+
 export function update(room, key, req) {
   const { people, runners, phase, bets } = room;
   const { action, i, amt } = req;
@@ -24,9 +29,20 @@ export function update(room, key, req) {
       p.debt += 100;
     } else if (i === -1) delete bets[me];
     else {
-      check(runners.includes(i) && Number.isSafeInteger(amt) && amt > 0 && amt <= p.coins,
-        '出走者と持ちコイン以内の正の整数を指定してください');
-      bets[me] = { r: i, amt };
+      const picks = req.picks === undefined ? [{r:i,amt}] : req.picks;
+      check(Array.isArray(picks) && picks.length && picks.length <= runners.length, '賭け先を選んでください');
+      const seen = new Set();
+      let sum = 0;
+      const next = picks.map(pick => {
+        check(pick && runners.includes(pick.r) && !seen.has(pick.r), '賭け先が無効または重複しています');
+        check(Number.isSafeInteger(pick.amt) && pick.amt > 0, '枚数は1以上の整数で入力してください');
+        seen.add(pick.r);
+        sum += pick.amt;
+        return {r:pick.r,amt:pick.amt};
+      });
+      check(sum <= p.coins, '合計が持ちコインを超えています');
+      bets[me] = next;
+
     }
     return;
   }
@@ -37,7 +53,7 @@ export function update(room, key, req) {
     return;
   }
   check(room.host === key, '主催者専用です');
-  const rows = Object.entries(bets).map(([id,b]) => ({ i: Number(id), ...b }));
+  const rows = Object.entries(bets).flatMap(([id,b]) => selections(b).map(({r,amt}) => ({i:Number(id),r,amt})));
   if (phase === 'entry' && action === 'open') {
     const ids = [...new Set(req.runners)];
     check(ids.length >= 2 && ids.every(n => Number.isInteger(n) && people[n]), '出走者を2人以上選んでください');
@@ -131,7 +147,11 @@ export function view(room,key) {
   // Never send device credentials or individual predictions before the result.
   const { host, people, bets, contest, ...state } = room;
   const me = people.findIndex(p => p.key === key);
-  return { ...state, contest:publicContest(contest, me), host:host === key, me, mine:bets[me],
+  const totals = new Map(room.runners.map(r=>[r,0]));
+  for (const bet of Object.values(bets)) {
+    for (const {r,amt} of selections(bet)) totals.set(r,totals.get(r)+amt);
+  }
+  return { ...state, contest:publicContest(contest, me), host:host === key, me, mine:bets[me] ? selections(bets[me]) : undefined,
     people:people.map(({name,coins,debt},i) => ({name,coins,debt,submitted:!!bets[i]})),
-    count:Object.keys(bets).length, amounts:room.runners.map(r => ({r, amt:Object.values(bets).reduce((n,b) => n+(b.r===r?b.amt:0),0)})) };
+    count:Object.keys(bets).length, amounts:Array.from(totals,([r,amt])=>({r,amt})) };
 }

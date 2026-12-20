@@ -16,7 +16,14 @@ button{min-height:44px;padding:10px 20px;border-radius:999px;border:1.5px solid 
 button.ghost{background:transparent;color:var(--gold)}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ivory);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-[hidden]{display:none!important} #online :is(input,select,button){max-width:100%} #online .note{margin:auto} #stake{width:7em}
+[hidden]{display:none!important} #online :is(input,select,button){max-width:100%} #online .note{margin:auto} .slip{width:min(100%,480px);margin:auto;text-align:left}
+.slip label{display:flex;align-items:center;gap:8px;padding:6px 0;overflow-wrap:anywhere}
+.slip input{margin-left:auto;width:6em;flex-shrink:0;text-align:right}
+.slip output{display:block;color:var(--gold);text-align:right;margin-top:6px}
+.slip output.invalid{color:#ffb6b6}
+.slip summary{cursor:pointer;padding:10px 0;overflow-wrap:anywhere}
+.slip summary small{display:block;margin-left:1.2em}
+.slip button{margin-top:12px}
 </style>
 </head>
 <body>
@@ -319,7 +326,39 @@ const dsave=()=>{try{localStorage.setItem('salon-derby',JSON.stringify(dz))}catc
 const dload=()=>{try{const v=JSON.parse(localStorage.getItem('salon-derby'));if(v&&v.people)dz=v}catch(e){}};
 const net=p=>p.coins-p.debt;
 function pools(list){const m={};let t=0;for(const v of list){m[v.r]=(m[v.r]||0)+v.amt;t+=v.amt}return{m,t}}
-function liveBets(){return dz.people.map((p,i)=>{const b=dz.bets[i];if(!b||b.r===''||!(b.amt>0))return null;const amt=Math.min(Math.floor(b.amt),p.coins);return amt>0?{i,r:+b.r,amt}:null}).filter(Boolean)}
+function picksOf(bet){
+ if(Array.isArray(bet))return bet;
+ return bet && bet.r!=='' && bet.amt>0 ? [{r:+bet.r,amt:bet.amt}] : [];
+}
+function stakeFields(room,i,bet){
+ const p=room.people[i], picks=picksOf(bet);
+ const total=picks.reduce((n,x)=>n+x.amt,0);
+ return `<div class="slip" data-player="${i}" data-coins="${p.coins}">
+ ${room.runners.map(r=>`<label>${esc(room.people[r].name)}
+ <input type="number" inputmode="numeric" data-runner="${r}" min="0" max="${p.coins}" step="1"
+ placeholder="0" value="${picks.find(x=>x.r===r)?.amt??''}">枚</label>`).join('')}
+ <output>合計 ${total}枚 ・ 残り ${p.coins-total}枚</output></div>`;
+}
+function readSlip(slip){
+ const picks=[];
+ let total=0,error='';
+ for(const field of slip.querySelectorAll('input')){
+  if(!field.validity.valid || !Number.isSafeInteger(+field.value))error='0〜'+slip.dataset.coins+'の整数で入力してください';
+  if(+field.value>0){
+   total+=+field.value;
+   picks.push({r:+field.dataset.runner,amt:+field.value});
+  }
+ }
+ const left=+slip.dataset.coins-total;
+ if(left<0)error='合計 '+total+'枚 ・ '+(-left)+'枚オーバー';
+ const out=slip.querySelector('output');
+ out.classList.toggle('invalid',!!error);
+ out.textContent=error||'合計 '+total+'枚 ・ 残り '+left+'枚';
+ return {picks,total,error};
+}
+function liveBets(){
+ return dz.people.flatMap((p,i)=>picksOf(dz.bets[i]).map(x=>({...x,i})));
+}
 function oddsHTML(list, derby=dz){
  const{m,t}=pools(list);
  return derby.runners.map(r=>{const p=m[r]||0;const o=p?(t/p):0;return `<div class="orow"><span>${esc(derby.people[r].name)}</span><div class="bar"><i style="width:${t?p/t*100:0}%"></i></div><b>${o?o.toFixed(1)+'倍':'—'}</b></div>`}).join('')+`<p class="note" style="text-align:center">賭け金の合計 ${t} 枚</p>`;
@@ -337,7 +376,11 @@ function drender(){
  if(dz.phase==='entry'){
   s.innerHTML=R+`<p class="big">競技と出走者を決める</p>${gameMenu("singleMenu",dz.game,false)}<div class="row" style="width:100%"><input id="dg" value="${esc(dz.game)}" style="flex:1 1 16em;max-width:560px"><button class="ghost" data-a="rg">ランダム</button></div><p class="note">出走する人をタップ（2人以上）</p><div class="chips">${dz.people.map((p,i)=>`<button class="chip${dz.runners.includes(i)?' on':''}" data-a="tog" data-i="${i}" aria-pressed="${dz.runners.includes(i)}">${esc(p.name)}</button>`).join('')}</div><button data-a="tobet">賭けの受付を始める</button><p class="note" id="dwarn"></p>`;
  }else if(dz.phase==='bet'){
-  s.innerHTML=R+`<p class="big" style="font-size:22px">${esc(dz.game)}</p><div class="odds" id="dodds"></div><div class="bets">${dz.people.map((p,i)=>{const b=dz.bets[i]||{r:'',amt:''};return `<div class="brow"><span>${esc(p.name)}<small>持ち ${p.coins}枚${p.debt?`・借金 ${p.debt}枚`:''}</small></span><select data-b="${i}" aria-label="${esc(p.name)}の予想"><option value="">見送り</option>${dz.runners.map(r=>`<option value="${r}"${String(b.r)===String(r)?' selected':''}>${esc(dz.people[r].name)}</option>`).join('')}</select><input type="number" data-m="${i}" min="0" max="${p.coins}" step="10" value="${b.amt||''}" placeholder="枚数" aria-label="${esc(p.name)}の賭け金">${p.coins<=0?`<button class="ghost" data-a="loan" data-i="${i}">100枚借りる</button>`:''}</div>`}).join('')}</div><button data-a="close">締め切ってスタート</button><p class="note" id="dwarn"></p>`;
+  s.innerHTML=R+`<p class="big" style="font-size:22px">${esc(dz.game)}</p><div class="odds" id="dodds"></div><p class="note">名前を開き、賭けたい人にそれぞれ枚数を入力してください。空欄は見送りです。</p>
+ <div class="bets">${dz.people.map((p,i)=>`<details class="slip">
+ <summary>${esc(p.name)}（持ち ${p.coins}枚）<small id="dsum${i}">合計 ${picksOf(dz.bets[i]).reduce((n,x)=>n+x.amt,0)}枚</small></summary>
+ ${p.coins?stakeFields(dz,i,dz.bets[i]):`<button class="ghost" data-a="loan" data-i="${i}">100枚借りる</button>`}
+ </details>`).join('')}</div><button data-a="close">締め切ってスタート</button><p class="note" id="dwarn"></p>`;
   $('dodds').innerHTML=oddsHTML(liveBets());
  }else if(dz.phase==='race'){
   s.innerHTML=R+`<p class="big">${esc(dz.game)}</p><div class="odds">${oddsHTML(dz.placed)}</div><p class="note">競技が終わったら、1着の人をタップ</p><div class="chips">${dz.runners.map(r=>`<button class="chip" data-a="win" data-i="${r}">${esc(dz.people[r].name)}</button>`).join('')}</div><button class="ghost" data-a="void">レース不成立（賭け金を返す）</button>`;
@@ -352,12 +395,14 @@ $('ds').addEventListener('input',e=>{
  const t=e.target;if(!dz)return;
  if(t.id==='singleMenu'){$('dg').value=t.value===''?'':GAMES[t.value];dz.game=$('dg').value;dsave();return}
  if(t.id==='dg'){$('singleMenu').value='';dz.game=t.value;dsave();return}
- const i=t.dataset.b??t.dataset.m;if(i==null)return;
- const b=dz.bets[i]||(dz.bets[i]={r:'',amt:0});
- if(t.dataset.b!=null)b.r=t.value;else b.amt=Math.max(0,+t.value||0);
+ const slip=t.closest('[data-player]');if(!slip)return;
+ const {picks,total,error}=readSlip(slip);
+ const i=slip.dataset.player;
+ $('dsum'+i).textContent=error||'合計 '+total+'枚';
+ dz.bets[i]=error?[]:picks;
+ dwarn(error);
  $('dodds').innerHTML=oddsHTML(liveBets());dsave();
 });
-$('ds').addEventListener('change',e=>{if(e.target.dataset.b!=null)e.target.dispatchEvent(new Event('input',{bubbles:true}))});
 function dact(e){
  const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
  if(a==='open'){const names=[...new Set($('dp').value.split('\n').map(x=>x.trim()).filter(Boolean))];if(names.length<2)return dwarn('2人以上を入力してください');const c=+$('dc').value;dz={people:names.map(n=>({name:n,coins:c,debt:0})),round:1,phase:'entry',game:rnd(GAMES),runners:[],bets:{},placed:[],last:null}}
@@ -366,9 +411,15 @@ function dact(e){
  else if(a==='tog'){dz.runners=dz.runners.includes(i)?dz.runners.filter(x=>x!==i):[...dz.runners,i].sort((x,y)=>x-y)}
  else if(a==='tobet'){if(dz.runners.length<2)return dwarn('出走者を2人以上選んでください');if(!dz.game.trim())return dwarn('競技を入力してください');dz.bets={};dz.phase='bet'}
  else if(a==='loan'){dz.people[i].coins+=100;dz.people[i].debt+=100}
- else if(a==='close'){const v=liveBets();if(!v.length)return dwarn('まだ誰も賭けていません');v.forEach(x=>dz.people[x.i].coins-=x.amt);dz.placed=v;dz.phase='race'}
+ else if(a==='close'){
+  for(const slip of $('ds').querySelectorAll('[data-player]')){
+   const {error,picks}=readSlip(slip);
+   if(error){slip.closest('details').open=true;return dwarn(error)}
+   dz.bets[slip.dataset.player]=picks;
+  }
+  const v=liveBets();if(!v.length)return dwarn('まだ誰も賭けていません');v.forEach(x=>dz.people[x.i].coins-=x.amt);dz.placed=v;dz.phase='race'}
  else if(a==='void'){dz.placed.forEach(x=>dz.people[x.i].coins+=x.amt);dz.placed=[];dz.phase='bet'}
- else if(a==='win'){const{m,t}=pools(dz.placed),wp=m[i]||0,o=wp?t/wp:0;const rows=dz.placed.map(x=>({...x,pay:x.r===i?Math.floor(x.amt*o):0}));rows.forEach(x=>dz.people[x.i].coins+=x.pay);dz.last={w:i,o,rows};dz.phase='result'}
+ else if(a==='win'){const{m,t}=pools(dz.placed),wp=m[i]||0,o=wp?t/wp:0;const rows=dz.placed.map(x=>({...x,pay:x.r===i?Math.floor(t*x.amt/wp):0}));rows.forEach(x=>dz.people[x.i].coins+=x.pay);dz.last={w:i,o,rows};dz.phase='result'}
  else if(a==='next'){dz.round++;dz.runners=[];dz.bets={};dz.placed=[];dz.game=rnd(GAMES.filter(g=>g!==dz.game));dz.phase='entry'}
  else if(a==='add'){const n=$('dadd').value.trim();if(!n||dz.people.some(p=>p.name===n))return;const c=Math.round(dz.people.reduce((s,p)=>s+net(p),0)/dz.people.length/10)*10;dz.people.push({name:n,coins:Math.max(100,c),debt:0})}
  else if(a==='dreset'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='本当にやり直しますか？';setTimeout(()=>{b.dataset.c='';b.textContent='ダービーを最初からやり直す'},3000);return}dz=null}
@@ -538,11 +589,12 @@ function drawRoom(s) {
    html+='<div class="odds" data-live="odds">'+oddsHTML(s.amounts,s)+'</div>';
    if(phase==='bet'){
     if(player){
-     html+=`<p class="note">持ち ${player.coins}枚 ・ ${mine?name(mine.r)+'に'+mine.amt+'枚で受付済み':'未提出'}</p>`;
+     const accepted=picksOf(mine);
+     html+=`<p class="note">持ち ${player.coins}枚 ・ ${accepted.length?accepted.map(x=>name(x.r)+'に'+x.amt+'枚').join('、')+'で受付済み':'未提出'}</p>`;
      if(!player.coins) html+=actionButton('loan','100枚借りる');
-     else html+=`<div class="row"><select id="prediction" aria-label="予想"><option value="">出走者を選択</option>${runners.map(i=>`<option value="${i}" ${mine?.r===i?'selected':''}>${name(i)}</option>`).join('')}</select>
-      <input id="stake" aria-label="枚数" type="number" min="1" max="${player.coins}" placeholder="枚数" value="${mine?.amt??''}">
-      ${actionButton('bet',mine?'予想を変更':'予想を送信')}${mine?actionButton('cancel','取り消す',true):''}</div>`;
+     else html+=`<p class="note">複数人に賭けられます。賭けない人は空欄か0にしてください。</p>
+      ${stakeFields(s,me,mine)}
+      <div class="row">${actionButton('bet',accepted.length?'予想を変更':'予想を送信')}${accepted.length?actionButton('cancel','すべて取り消す',true):''}</div>`;
     } else if(!host) html+='<p>次のレースの準備中に参加できます</p>';
     html+='<p class="note" data-live="count">受付済み '+s.count+' / '+people.length+'人</p>';
     if(host) html+=actionButton('close','締め切ってスタート');
@@ -583,6 +635,7 @@ async function refreshRoom(){
  finally{polling=false}
 }
 panel.addEventListener('input',({target})=>{
+ if(target.dataset.runner!=null)readSlip(target.closest('[data-player]'));
  if(target.id==='roomMenu')$('competition').value=target.value===''?'':GAMES[target.value];
  if(target.id==='competition')$('roomMenu').value='';
  if(['roomMenu','competition'].includes(target.id))$('rule').textContent=$('competition').value;
@@ -643,7 +696,11 @@ $('online').addEventListener('click',async e=>{
   if(action==='open')Object.assign(req,{game:$('competition').value,mode:prompts[$('roomMenu').value]?.[0],runners:[...selected]});
   if(action==='answer')req.value=$('numberAnswer')?$('numberAnswer').valueAsNumber:i;
   if(action==='win')req.i=i;
-  if(action==='bet')Object.assign(req,{i:parseInt($('prediction').value,10),amt:Number($('stake').value)});
+  if(action==='bet'){
+   const {picks,error}=readSlip(panel.querySelector('[data-player]'));
+   if(error || !picks.length)throw Error(error||'少なくとも1人に枚数を入力してください');
+   req.picks=picks;
+  }
   if(action==='cancel')Object.assign(req,{action:'bet',i:-1});
   const next=await request(roomId,req);
   drawRoom(next);
